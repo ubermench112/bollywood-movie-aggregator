@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple API Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .success { color: green; margin: 10px 0; padding: 10px; border: 1px solid green; border-radius: 5px; }
+        .failed { color: red; margin: 10px 0; padding: 10px; border: 1px solid red; border-radius: 5px; }
+        h2 { color: #333; }
+    </style>
+</head>
+<body>
+    <h1>🔍 API Connection Test</h1>
+    <div id="results">Testing connections...</div>
+    
+    <script>
+        const urls = [
+            'http://test-backend:5000/movies',
+            'http://172.19.0.3:5000/movies',
+            'http://localhost:5000/movies',
+            'http://127.0.0.1:5000/movies',
+            'http://192.168.0.4:5000/movies',
+            'http://host.docker.internal:5000/movies'
+        ];
+        
+        async function testUrl(url) {
+            try {
+                console.log(`Testing: ${url}`);
+                const response = await fetch(url);
+                if (!response.ok) {
+                    return { url, success: false, error: `HTTP ${response.status}` };
+                }
+                const data = await response.json();
+                return { url, success: true, count: data.length };
+            } catch (error) {
+                return { url, success: false, error: error.message };
+            }
+        }
+        
+        async function testAll() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<h2>Testing connections...</h2>';
+            
+            for (const url of urls) {
+                const result = await testUrl(url);
+                const div = document.createElement('div');
+                if (result.success) {
+                    div.className = 'success';
+                    div.innerHTML = `✅ <strong>SUCCESS:</strong> ${url}<br>Found ${result.count} movies! 🎉`;
+                } else {
+                    div.className = 'failed';
+                    div.innerHTML = `❌ <strong>FAILED:</strong> ${url}<br>Error: ${result.error}`;
+                }
+                resultsDiv.appendChild(div);
+            }
+        }
+        
+        testAll();
+    </script>
+</body>
+</html>

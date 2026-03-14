@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: local-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: bollywood
+      MYSQL_USER: dbadmin
+      MYSQL_PASSWORD: dbpass
+    ports:
+      - "3307:3306"  # Maps container 3306 to host 3307
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 10s
+      retries: 10
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  backend:
+    build: ./backend
+    container_name: test-backend
+    environment:
+      DB_HOST: mysql  # Use service name, not host.docker.internal
+      DB_PORT: 3306   # Internal container port, not host port
+      DB_USER: dbadmin
+      DB_PASSWORD: dbpass
+      DB_NAME: bollywood
+    ports:
+      - "5000:5000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  scraper:
+    build: ./scraper
+    container_name: test-scraper
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: dbadmin
+      DB_PASSWORD: dbpass
+      DB_NAME: bollywood
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: test-frontend
+    ports:
+      - "8081:80"
+    depends_on:
+      - backend
+
+volumes:
+  mysql-data:

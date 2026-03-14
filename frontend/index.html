@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Bollywood Movies</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f9f9f9; }
+        h1 { color: #333; }
+        #search { width: 300px; padding: 8px; margin-bottom: 20px; border: 1px solid #ccc; border-radius: 4px; }
+        ul { list-style: none; padding: 0; }
+        li { background: white; margin: 5px 0; padding: 12px; border-radius: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .movie-name { font-weight: bold; font-size: 1.1em; }
+        .movie-details { color: #555; }
+        .error { color: red; margin: 10px 0; }
+        .info { color: blue; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>🎬 Top Bollywood Movies</h1>
+    <input type="text" id="search" placeholder="Search movies..." onkeyup="filterMovies()">
+    <div id="status" class="info">Loading movies...</div>
+    <ul id="movie-list"></ul>
+
+    <script>
+        let allMovies = [];
+
+        async function loadMovies() {
+            const statusEl = document.getElementById('status');
+            const listEl = document.getElementById('movie-list');
+            
+            // Try multiple possible backend URLs
+            const possibleUrls = [
+                'http://host.docker.internal:5000/movies',
+                'http://localhost:5000/movies',
+                'http://127.0.0.1:5000/movies',
+                'http://192.168.0.4:5000/movies'  // Your actual IP from ipconfig
+            ];
+            
+            for (const url of possibleUrls) {
+                try {
+                    console.log(`Trying to fetch from: ${url}`);
+                    statusEl.textContent = `Trying ${url}...`;
+                    
+                    const response = await fetch(url);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    
+                    allMovies = await response.json();
+                    console.log('Success! Got movies:', allMovies.length);
+                    
+                    statusEl.style.display = 'none';
+                    displayMovies(allMovies);
+                    return; // Success! Exit the function
+                    
+                } catch (error) {
+                    console.log(`Failed to fetch from ${url}:`, error.message);
+                    // Continue to next URL
+                }
+            }
+            
+            // If we get here, all URLs failed
+            statusEl.innerHTML = 'Error loading movies. Please check if backend is running at http://localhost:5000/movies';
+            statusEl.className = 'error';
+            listEl.innerHTML = '';
+        }
+
+        function displayMovies(movies) {
+            const list = document.getElementById('movie-list');
+            if (!movies || movies.length === 0) {
+                list.innerHTML = '<li>No movies found</li>';
+                return;
+            }
+            list.innerHTML = '';
+            movies.forEach(m => {
+                const li = document.createElement('li');
+                li.innerHTML = `<span class="movie-name">${m.name}</span> (${m.year})<br>
+                                <span class="movie-details">₹${m.collection_cr} Cr | Rating: ${m.rating} | Director: ${m.director}</span>`;
+                list.appendChild(li);
+            });
+        }
+
+        function filterMovies() {
+            if (!allMovies || !allMovies.length) return;
+            const query = document.getElementById('search').value.toLowerCase();
+            const filtered = allMovies.filter(m => m.name.toLowerCase().includes(query));
+            displayMovies(filtered);
+        }
+
+        window.onload = loadMovies;
+    </script>
+</body>
+</html>
